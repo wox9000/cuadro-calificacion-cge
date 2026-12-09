@@ -50,6 +50,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:16px max(
 .chip.EPAC{background:var(--badbg);border-color:var(--red)}
 .chip.EPAC select{color:var(--red);text-decoration:underline}
 .chip.pend{border-style:dashed;border-width:2px;border-color:var(--red)}
+.tl summary{cursor:pointer;padding:10px 0;font-size:15px}
 .obs{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
 .obs select{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);min-height:44px;font-size:16px}
 .paste textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-size:16px}
@@ -143,7 +144,8 @@ function layout(p){
   lbl(X0,33.6,'ESCUELA N°',I.esc,198);lbl(200,33.6,'CUE',I.cue,287);
   lbl(X0,38.6,'GRADO:',I.grado,83);lbl(85,38.6,'CICLO:',I.ciclo,128);lbl(130,38.6,'DOCENTE:',I.doc,287);
   const C=cols(),xs=[X0,X0+6,X0+56];C.forEach(c=>xs.push(xs[xs.length-1]+c.w));xs.push(X0+W);
-  const ci=i=>xs[i+2],y0=42,h1=8,h2=21,yR=y0+h1+h2;
+  const TP=6.5,need=Math.max(0,...C.filter(c=>c.rot).map(c=>tw(c.lab,TP,1)));
+  const ci=i=>xs[i+2],y0=42,h1=8,h2=Math.min(22,Math.max(12,need+3)),yR=y0+h1+h2;
   const tots=dic?[['TOTAL ALUMNOS/AS:','n'],['% APROBADOS PD','num'],['% EPAC','EPAC']]:[['TOTAL ALUMNOS/AS:','n'],['% P.D.','num'],['% P.A.',''],['%No Aprobados-Permanencia','EPAC']];
   const th=4.6,n=Math.max(Math.min(40,Math.max(1,parseInt(dic?F.fdic:F.ffeb,10)||1)),list.length),rh=Math.min(6,(188-tots.length*th-yR)/n);
   const yT=yR+n*rh,yE=yT+tots.length*th,xo=xs[xs.length-2],xE=X0+W;
@@ -155,9 +157,9 @@ function layout(p){
   R(ci(0)+.3,y0+.3,xo-ci(0)-.6,h1-.6,'#deebf6');
   T(ci(0)+1,y0+3.3,per,{pt:6.5,b:1});pl.forEach((s,i)=>T(ci(0)+1+(i?0:tw(per,6.5,1)),y0+3.3+i*2.9,s,{pt:7,f:'t'}));
   T((xo+xE)/2,y0+4.5,'Observaciones',{pt:7.5,a:'c'});
-  C.forEach((c,i)=>{const x=ci(i);if(c.rot){let pt=5.5,ls=wrap(c.lab,h2-1.5,pt);while(pt>3.8&&(ls.length>2||ls.some(l=>tw(l,pt)>h2-1.5))){pt-=.25;ls=wrap(c.lab,h2-1.5,pt)}ls=ls.slice(0,2);
-      ls.forEach((l,j)=>T(x+c.w/2-pt*MM*.36-(j-(ls.length-1)/2)*pt*MM*1.1,y0+h1+1.5,l,{pt,r:-90,b:1}))}
-    else{const ls=c.lab.split('\n');ls.forEach((s,j)=>T(x+c.w/2,y0+h1+3+j*2.6,s,{pt:fit(s,c.w-1,6,1),b:1,a:'c'}))}});
+  C.forEach((c,i)=>{const x=ci(i);if(c.rot){const H=h2-2;let pt=TP,ls=tw(c.lab,pt,1)<=H?[c.lab]:wrap(c.lab,H,pt,1);while(pt>3.8&&(ls.length>2||ls.some(l=>tw(l,pt,1)>H))){pt-=.25;ls=tw(c.lab,pt,1)<=H?[c.lab]:wrap(c.lab,H,pt,1)}ls=ls.slice(0,2);
+      ls.forEach((l,j)=>T(x+c.w/2-pt*MM*.36-(j-(ls.length-1)/2)*pt*MM*1.1,y0+h1+(h2-tw(l,pt,1))/2,l,{pt,r:-90,b:1}))}
+    else{const ls=c.lab.split('\n'),top=y0+h1+(h2-ls.length*2.7)/2+2.1;ls.forEach((s,j)=>T(x+c.w/2,top+j*2.7,s,{pt:fit(s,c.w-1,6.5,1),b:1,a:'c'}))}});
   /* filas de alumnos */
   const V=(a,c)=>c.rot&&!c.on?'':(a.v[c.k]||''),cap=rh*2;
   const totals=C.map(c=>{const r={n:0,num:0,EPAC:0};list.forEach(a=>{const v=V(a,c);if(v){r.n++;num(v)?r.num++:r.EPAC++}});return r});
@@ -209,8 +211,11 @@ const ed=document.getElementById('ed'),sheet=document.getElementById('sheet');
 const preview=()=>{const p=tab==='cfg'?'dic':tab;sheet.innerHTML=toSVG(layout(p));document.getElementById('ptitle').textContent='Vista previa · '+perName(p);document.getElementById('h1').textContent='Cuadro de Calificación Anual '+yr();
   document.getElementById('dl').textContent='Descargar PDF · '+(p==='dic'?'Diciembre':'Febrero')};
 const chipHTML=(p,a,c)=>{const v=a.v[c.k]||'';return `<label class="chip ${v==='EPAC'?'EPAC':v?'A':''} ${(a.pend||[]).includes(c.k)?'pend':''}"><small>${esc(c.sh)}</small><select data-k="${c.k}" aria-label="${esc(c.sh)}">${NOTAS.map(n=>`<option value="${n}"${n===v?' selected':''}>${n||'—'}</option>`).join('')}</select></label>`};
+const tallHTML=()=>`<div class="form"><label>Cantidad de talleres<select data-n="1">${Array.from({length:11},(_,i)=>`<option value="${i}"${i===st.ntall?' selected':''}>${i}</option>`).join('')}</select></label>
+  ${st.talleres.slice(0,Math.max(6,st.ntall)).map((t,i)=>`<label>Taller ${i+1}${i<st.ntall?'':' (sin usar)'}<input data-t="${i}" value="${esc(t)}" placeholder="Taller"></label>`).join('')}</div>`;
 function editor(){
   if(tab==='cfg')return cfgView();
+  const tlOpen=!!ed.querySelector('details.tl[open]');
   const p=tab,list=st[p],dic=p==='dic',C=cols().filter(c=>!c.rot||c.on);
   ed.innerHTML=`<div class="tool">
     <button class="btn" data-act="add">+ Alumno/a</button>
@@ -218,7 +223,7 @@ function editor(){
     ${dic?'':'<button class="btn" data-act="import">Traer de diciembre los EPAC</button>'}
   </div>
   <div class="paste" hidden><textarea placeholder="Un apellido y nombre por línea"></textarea><div class="tool" style="margin-top:8px"><button class="btn pri" data-act="pasteOk">Agregar a la lista</button><button class="btn" data-act="paste">Cancelar</button></div></div>
-  ${st.ntall?'':'<p class="hint">¿El grado tiene talleres? Indicá cuántos en la pestaña <b>Escuela</b>.</p>'}<p class="hint">${dic?'Diciembre: la nómina completa del grado.':'Febrero: solo quienes asisten a la AIA. Borde rojo punteado = EPAC de diciembre.'} Elegí la nota (6 a 10) o EPAC en cada área. Las filas de alumnos que sobran se anulan con una sola línea roja.</p>
+  <details class="tl card"${tlOpen?' open':''}><summary>Talleres del grado: <b>${st.ntall||'ninguno'}</b> · tocá para elegir cuántos y cambiarles el nombre</summary><p class="hint" style="margin-top:8px">Escribir un nombre activa ese taller. Si no lo editás, en la planilla queda “Taller”.</p>${tallHTML()}</details><p class="hint">${dic?'Diciembre: la nómina completa del grado.':'Febrero: solo quienes asisten a la AIA. Borde rojo punteado = EPAC de diciembre.'} Elegí la nota (6 a 10) o EPAC en cada área. Las filas de alumnos que sobran se anulan con una sola línea roja.</p>
   ${list.length?list.map((a,i)=>`<div class="card" data-i="${i}">
     <div class="top"><span class="num">${i+1}</span><input value="${esc(a.n)}" placeholder="Apellido y nombre" aria-label="Apellido y nombre ${i+1}">
       <button class="ico" data-act="up" aria-label="Subir">↑</button><button class="ico" data-act="del" aria-label="Quitar">✕</button></div>
@@ -229,9 +234,8 @@ function editor(){
 function cfgView(){
   const I=st.inst,f=(k,l)=>`<label>${l}<input data-f="${k}" value="${esc(I[k])}"></label>`;
   ed.innerHTML=`<h2 style="margin-top:0">Escuela y docente</h2><div class="form">${f('esc','Escuela N°')}${f('cue','CUE')}${f('grado','Grado')}${f('ciclo','Ciclo')}${f('doc','Docente')}</div>
-  <h2>Talleres</h2><p class="hint">Elegí cuántos talleres tiene el grado y, si querés, escribiles el nombre. Si no lo editás, queda “Taller”.</p>
-  <div class="form"><label>Talleres del grado<select data-n="1">${Array.from({length:11},(_,i)=>`<option value="${i}"${i===st.ntall?' selected':''}>${i}</option>`).join('')}</select></label>
-  ${st.talleres.slice(0,st.ntall).map((t,i)=>`<label>Taller ${i+1}<input data-t="${i}" value="${esc(t)}" placeholder="Taller"></label>`).join('')}</div>
+  <h2>Talleres</h2><p class="hint">Elegí cuántos talleres tiene el grado y, si querés, escribiles el nombre. Escribir un nombre activa ese taller. Si no lo editás, queda “Taller”.</p>
+  ${tallHTML()}
   <h2>Año y textos del formulario</h2><p class="hint">Si el CGE cambia el año o algún texto, se corrige acá. Diciembre usa el año lectivo y Febrero el siguiente.</p>
   <div class="form"><label>Año lectivo<input data-g="anio" inputmode="numeric" value="${esc(st.form.anio)}" placeholder="${yr()}"></label>
   <label>Filas en diciembre<input data-g="fdic" inputmode="numeric" value="${esc(st.form.fdic)}"></label><label>Filas en febrero<input data-g="ffeb" inputmode="numeric" value="${esc(st.form.ffeb)}"></label>
@@ -250,11 +254,12 @@ function cfgView(){
 let tmr;ed.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.g)st.form[t.dataset.g]=t.value;
   else if(t.dataset.f!==undefined)st.inst[t.dataset.f]=t.value;
-  else if(t.dataset.t!==undefined)st.talleres[t.dataset.t]=t.value;
+  else if(t.dataset.t!==undefined){const i=+t.dataset.t;st.talleres[i]=t.value;if(t.value.trim()&&i>=st.ntall)st.ntall=i+1}
   else{const c=t.closest('.card');if(c&&t.tagName==='INPUT')st[tab][c.dataset.i].n=t.value}
   clearTimeout(tmr);tmr=setTimeout(()=>{save();preview()},250)});
 ed.addEventListener('change',e=>{const t=e.target;
-  if(t.dataset.n){st.ntall=+t.value;save();cfgView();preview();return}
+  if(t.dataset.n){st.ntall=+t.value;save();editor();preview();return}
+  if(t.dataset.t!==undefined){save();editor();preview();return}
   if(t.dataset.o){st.opt[t.dataset.o]=t.dataset.o==='cross'?t.value==='1':t.value}
   else if(t.dataset.k){const c=t.closest('.card'),a=st[tab][c.dataset.i];if(t.value)a.v[t.dataset.k]=t.value;else delete a.v[t.dataset.k];
     t.parentElement.className=`chip ${t.value==='EPAC'?'EPAC':t.value?'A':''} ${(a.pend||[]).includes(t.dataset.k)?'pend':''}`;
