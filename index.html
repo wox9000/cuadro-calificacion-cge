@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuadro de Calificación Anual</title>
+<meta name="claude:search" content="Herramienta para completar desde el celular o la PC el Cuadro de Calificación Anual del Trayecto Escolar de nivel primario (diciembre y febrero) y descargarlo como PDF A4 apaisado. Se cargan alumnos, se elige la nota de 6 a 10 o EPAC en cada área, y la planilla anula con una sola diagonal roja las filas de alumnos que sobran. Parecido a una planilla de notas o boletín imprimible.">
+<style>
+/* VOICE: oficina escolar, sobria, rápida de usar con el pulgar.
+   IDEA: la planilla de papel del CGE; arriba se carga, abajo se ve la hoja tal cual saldrá.
+   PICTURE: la hoja A4 en vivo, con sus diagonales rojas.
+   COLOUR and TYPE: blanco, tinta azul pizarra, celeste de la franja oficial, rojo de corrección. Public Sans.
+   LAYOUT: editor a la izquierda, hoja a la derecha; en celular, editor y luego hoja, botón PDF fijo abajo. */
+:root{color-scheme:light;--bg:#f4f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d7dee4;--band:#c9e4ee;--red:#c62828;--blue:#1d5d7a;--okbg:#e6f3ea;--okbd:#9bcfab;--badbg:#fdeaea}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1519;--card:#18222a;--ink:#e6edf2;--mute:#9aabb8;--line:#2a3842;--band:#1d3a47;--red:#ff6b6b;--blue:#7cc3e0;--okbg:#183324;--okbd:#2f6b45;--badbg:#3a1c1c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1519;--card:#18222a;--ink:#e6edf2;--mute:#9aabb8;--line:#2a3842;--band:#1d3a47;--red:#ff6b6b;--blue:#7cc3e0;--okbg:#183324;--okbd:#2f6b45;--badbg:#3a1c1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap">
+</head>
+<body>
+<style>
+header{background:var(--band);padding:14px max(4vw,14px) 0}
+header h1{margin:0;font-size:22px;line-height:1.15;font-weight:800}
+header p{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:transparent;padding:10px 14px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg)}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:16px max(4vw,14px) 96px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,440px) minmax(0,1fr)}.prev{position:sticky;top:12px;align-self:start}}
+.tool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 13px;min-height:44px;font-weight:600;font-size:15px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.hint{font-size:14px;color:var(--mute);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.top{display:flex;gap:8px;align-items:center}
+.num{font-weight:800;color:var(--mute);width:1.6em;text-align:right}
+.top input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:transparent;font-size:16px;min-height:44px}
+.ico{border:0;background:transparent;width:40px;height:44px;border-radius:8px;color:var(--mute);font-size:18px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;margin:10px 0 8px}
+.chip{border:1px solid var(--line);border-radius:9px;background:transparent;padding:4px 2px;min-height:46px;display:grid;line-height:1.15}
+.chip small{font-size:12px;color:var(--mute)}
+.chip select{border:0;background:transparent;font-size:16px;font-weight:700;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none;padding:0;min-height:24px;width:100%}
+.chip.A{background:var(--okbg);border-color:var(--okbd)}
+.chip.EPAC{background:var(--badbg);border-color:var(--red)}
+.chip.EPAC select{color:var(--red);text-decoration:underline}
+.chip.pend{border-style:dashed;border-width:2px;border-color:var(--red)}
+.obs{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.obs select{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);min-height:44px;font-size:16px}
+.paste textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-size:16px}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.form label{display:grid;font-size:14px;color:var(--mute);gap:3px}
+.form input,.form select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);font-size:16px;min-height:44px;color:var(--ink)}
+h2{font-size:17px;margin:18px 0 8px}
+.prev h2{margin-top:0}
+.sheet{background:#fff;border-radius:6px;box-shadow:0 1px 3px #0002,0 8px 24px #0001;overflow:hidden}
+.sheet svg{display:block;width:100%;height:auto}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;z-index:5}
+.bar .btn{flex:none;white-space:nowrap}
+#msg{font-size:14px;color:var(--mute)}
+#msg a,#msg .lnk{color:var(--blue);font-weight:600;border:0;background:none;padding:0;font-size:14px;text-decoration:underline}
+.warn{background:#fff3cd;color:#5c4400;padding:10px max(4vw,14px);font-size:14px}
+</style>
+<div class="warn" id="wv" hidden>Abriste esto desde WhatsApp u otra app: ahí el PDF puede no descargarse. Tocá el menú (⋮ o compartir) y elegí <b>Abrir en Chrome</b> o <b>Abrir en Safari</b>.</div>
+<header>
+  <h1 id="h1">Cuadro de Calificación Anual</h1>
+  <p>Cargá en el celular o la PC, descargá el PDF A4 listo para firmar. Las filas sobrantes se anulan solas con una línea roja.</p>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="dic" aria-selected="true">Diciembre</button>
+    <button role="tab" data-tab="feb" aria-selected="false">Febrero (AIA)</button>
+    <button role="tab" data-tab="cfg" aria-selected="false">Escuela</button>
+  </nav>
+</header>
+<main>
+  <section id="ed"></section>
+  <section class="prev">
+    <h2 id="ptitle">Vista previa de la hoja</h2>
+    <div class="sheet" id="sheet"></div>
+    <p class="hint" style="margin-top:8px">Así sale el PDF: A4 apaisado, una hoja por período.</p>
+  </section>
+</main>
+<div class="bar"><button class="btn pri" id="dl">Descargar PDF A4</button><span id="msg"></span></div>
+
+<script>
+{
+const SUBJ=[['L','Lengua','Lengua',15],['M','Matemática','Matemát.',16],['CN','Cs.\nNaturales','Cs. Nat.',14],['CS','Cs.\nSociales','Cs. Soc.',14],['AV','Artes\nVisuales','Artes',13],['EF','Ed.\nFísica','Ed. Fís.',11],['EM','Ed.\nMusical','Ed. Mús.',13],['ET','Ed.\nTecnológica','Ed. Tec.',15],['LE','Lengua\nExtranjera','L. Extr.',15]];
+const KEY='cuadroCalif2026v2';
+const FORM=()=>({anio:'',tit1:'Cuadro de Calificación Anual del Trayecto Escolar',tit2:'Educación Primaria- RES. N° 0920/19 CGE',per:'Intensificación de saberes, de revisión, acompañamiento y apoyo en espacios pendientes de aprobación',mdic:'Diciembre',mfeb:'Febrero',fdic:20,ffeb:18,firmas:'FIRMA DE DOCENTE | FIRMA DE VICEDIRECTOR/A | FIRMA DIRECTOR/A',obs:'APROBADO\nAPROBADO C/ PPII\nNO APROBADO\nPROMOCIÓN DIRECTA\nPROMOCIÓN ACOMPAÑADA\nU. P. Res. N° 174/12 C.F.E.',oOk:'APROBADO',oBad:'NO APROBADO'});
+const blank=()=>({form:FORM(),inst:{dde:'DDE Diamante',sup1:'Supervisión Educación Primaria',sup2:'Zonas A y B',esc:'',cue:'300-',grado:'',ciclo:'',doc:''},talleres:['','','','','','','','','',''],opt:{cross:true,color:'#d00000'},ntall:0,dic:[],feb:[]});
+let st=blank();try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.inst){st=Object.assign(blank(),{ntall:null},s);st.form=Object.assign(FORM(),s.form||{});while(st.talleres.length<10)st.talleres.push('')}}catch(e){}
+const yr=()=>{const v=parseInt(st.form.anio,10);if(v>1900&&v<3000)return v;const d=new Date();return d.getMonth()<2?d.getFullYear()-1:d.getFullYear()};
+const perName=p=>p==='dic'?`${st.form.mdic} ${yr()}`:`${st.form.mfeb} ${yr()+1}`;
+if(st.ntall==null){let k=0;st.talleres.forEach((t,i)=>{if(t.trim())k=i+1});st.ntall=k}
+let tab='dic';
+let saveWarned=false;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){if(!saveWarned){saveWarned=true;msg('Atención: este navegador no guarda los datos (¿modo incógnito?). Descargá el PDF antes de cerrar.')}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cols=()=>[...SUBJ.map(s=>({k:s[0],lab:s[1],sh:s[2],w:s[3]})),...st.talleres.slice(0,Math.max(6,st.ntall)).map((t,i,a)=>({k:'T'+(i+1),lab:(i<st.ntall&&t.trim())||'Taller',sh:t.trim()||('Taller '+(i+1)),w:a.length>6?5:6,rot:1,on:i<st.ntall}))];
+const NOTAS=['','6','7','8','9','10','EPAC'];
+const obsList=()=>String(st.form.obs||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const isPA=o=>/ACOMPA/i.test(o),isNA=o=>!!o&&(o===st.form.oBad||/^NO APROB|PERMANE|^CURS/i.test(o)),isPD=o=>!!o&&!isPA(o)&&!isNA(o)&&/APROB|DIRECTA/i.test(o);
+const bad=v=>v==='EPAC';
+const num=v=>/^\d+$/.test(v||'');
+const actK=()=>new Set([...SUBJ.map(x=>x[0]),...Array.from({length:st.ntall},(_,i)=>'T'+(i+1))]);
+function obsOf(a,p){if(a.obs!=='auto')return a.obs;const A=actK(),v=[...A].map(k=>a.v[k]).filter(Boolean);
+  if(v.some(bad))return st.form.oBad;
+  if(p==='feb'&&(a.pend||[]).some(k=>A.has(k)&&!a.v[k]))return '';
+  if(v.some(num))return st.form.oOk;return ''}
+const pc=(x,t)=>t?(Math.round(x/t*10000)/100).toString().replace('.',',')+'%':'';
+
+/* ---------- medición de texto (Helvetica ≈ Arial) ---------- */
+const cx=document.createElement('canvas').getContext('2d');
+const MM=0.3528;
+const CP='€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const clean=s=>String(s??'').normalize('NFC').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'').replace(/\s+/g,' ').replace(/[^\x20-\x7E\xA0-\xFF]/g,c=>CP.includes(c)?c:'');
+const FAM={h:'Helvetica, Arial, sans-serif',t:'"Times New Roman", Times, serif'};
+let J=null;
+const tw=(s,pt,b,f='h')=>{s=clean(s);if(J){J.setFont(f==='t'?'times':'helvetica',b?'bold':'normal');return J.getStringUnitWidth(s)*pt*MM}cx.font=(b?'bold ':'')+'100px '+FAM[f];return cx.measureText(s).width/100*pt*MM};
+const fit=(s,w,pt,b,min=4.5)=>{while(pt>min&&tw(s,pt,b)>w)pt-=.25;return pt};
+function wrap(s,w,pt,b,first=w,f='h'){const out=[];let cur='';for(const word of s.split(' ')){const t=cur?cur+' '+word:word;if(tw(t,pt,b,f)>(out.length?w:first)&&cur){out.push(cur);cur=word}else cur=t}if(cur)out.push(cur);return out}
+
+/* ---------- maqueta única: primitivas en mm para SVG y PDF ---------- */
+function layout(p){
+  const P=[],dic=p==='dic',list=st[p],X=st.opt.color;
+  const L=(x1,y1,x2,y2,c='#000',w=.2)=>P.push({t:'l',x1,y1,x2,y2,c,w});
+  const R=(x,y,w,h,c)=>P.push({t:'r',x,y,w,h,c});
+  const T=(x,y,s,o={})=>{s=clean(s);const pt=o.pt||7,b=!!o.b,a=o.a||'l';P.push({t:'t',x,y,s,pt,b,a,c:o.c||'#000',r:o.r||0,f:o.f||'h'});
+    if(o.u){const w=tw(s,pt,b,o.f),x0=a==='c'?x-w/2:a==='r'?x-w:x;L(x0,y+.7,x0+w,y+.7,o.u,o.u==='#000'?.2:.35)}};
+  const mid=(top,h,pt)=>top+h/2+pt*MM*.36;
+  const X0=10,W=277;
+  const I=st.inst,F=st.form;
+  T(X0,13.5,I.dde,{pt:12,b:1});
+  T(170,11,I.sup1,{pt:8,b:1,a:'c'});T(170,15.4,I.sup2,{pt:8,b:1,a:'c'});
+  R(X0,18.5,W,10.5,'#b6dde8');
+  T(148.5,22.9,F.tit1,{pt:fit(F.tit1,270,11.5,1),b:1,a:'c',f:'t'});
+  T(148.5,27.4,F.tit2,{pt:fit(F.tit2,270,11.5,1),b:1,a:'c',f:'t'});
+  const lbl=(x,y,l,v,mx)=>{T(x,y,l,{pt:7.5,b:1,u:'#000'});const x1=x+tw(l,7.5,1)+2;T(x1,y,v||'',{pt:fit(v||'',mx-x1-2,8,0,5)})};
+  lbl(X0,33.6,'ESCUELA N°',I.esc,198);lbl(200,33.6,'CUE',I.cue,287);
+  lbl(X0,38.6,'GRADO:',I.grado,83);lbl(85,38.6,'CICLO:',I.ciclo,128);lbl(130,38.6,'DOCENTE:',I.doc,287);
+  const C=cols(),xs=[X0,X0+6,X0+56];C.forEach(c=>xs.push(xs[xs.length-1]+c.w));xs.push(X0+W);
+  const ci=i=>xs[i+2],y0=42,h1=8,h2=21,yR=y0+h1+h2;
+  const tots=dic?[['TOTAL ALUMNOS/AS:','n'],['% APROBADOS PD','num'],['% EPAC','EPAC']]:[['TOTAL ALUMNOS/AS:','n'],['% P.D.','num'],['% P.A.',''],['%No Aprobados-Permanencia','EPAC']];
+  const th=4.6,n=Math.max(Math.min(40,Math.max(1,parseInt(dic?F.fdic:F.ffeb,10)||1)),list.length),rh=Math.min(6,(188-tots.length*th-yR)/n);
+  const yT=yR+n*rh,yE=yT+tots.length*th,xo=xs[xs.length-2],xE=X0+W;
+  /* encabezado */
+  const nh=dic?['APELLIDO y NOMBRE']:['APELLIDO y NOMBRE de','ALUMNO/A'];
+  nh.forEach((s,i)=>T(X0+28,y0+(h1+h2)/2+(i-(nh.length-1)/2)*3.2+1,s,{pt:7.5,b:1,a:'c'}));
+  const per=perName(p)+(dic?' - ':' --'),rest=F.per;
+  const pw=xo-ci(0)-2,pl=wrap(rest,pw,7,0,pw-tw(per,6.5,1),'t');
+  R(ci(0)+.3,y0+.3,xo-ci(0)-.6,h1-.6,'#deebf6');
+  T(ci(0)+1,y0+3.3,per,{pt:6.5,b:1});pl.forEach((s,i)=>T(ci(0)+1+(i?0:tw(per,6.5,1)),y0+3.3+i*2.9,s,{pt:7,f:'t'}));
+  T((xo+xE)/2,y0+4.5,'Observaciones',{pt:7.5,a:'c'});
+  C.forEach((c,i)=>{const x=ci(i);if(c.rot){let pt=5.5,ls=wrap(c.lab,h2-1.5,pt);while(pt>3.8&&(ls.length>2||ls.some(l=>tw(l,pt)>h2-1.5))){pt-=.25;ls=wrap(c.lab,h2-1.5,pt)}ls=ls.slice(0,2);
+      ls.forEach((l,j)=>T(x+c.w/2-pt*MM*.36-(j-(ls.length-1)/2)*pt*MM*1.1,y0+h1+1.5,l,{pt,r:-90,b:1}))}
+    else{const ls=c.lab.split('\n');ls.forEach((s,j)=>T(x+c.w/2,y0+h1+3+j*2.6,s,{pt:fit(s,c.w-1,6,1),b:1,a:'c'}))}});
+  /* filas de alumnos */
+  const V=(a,c)=>c.rot&&!c.on?'':(a.v[c.k]||''),cap=rh*2;
+  const totals=C.map(c=>{const r={n:0,num:0,EPAC:0};list.forEach(a=>{const v=V(a,c);if(v){r.n++;num(v)?r.num++:r.EPAC++}});return r});
+  const ob=list.map(a=>obsOf(a,p)),oc=f=>ob.filter(f).length,sN=list.length;
+  const otot=dic?['100%',pc(oc(isPD),sN),pc(oc(isNA),sN)]:['100%',pc(oc(isPD),sN),pc(oc(isPA),sN),pc(oc(isNA),sN)];
+  const s=list.length,emp=totals.map(t=>t.n===0);
+  for(let r=0;r<n;r++){const y=yR+r*rh;T(X0+1,mid(y,rh,Math.min(6,cap)),r+1,{pt:Math.min(6,cap)});
+    const a=list[r];if(!a)continue;
+    const nm=a.n||'',np=fit(nm,48,Math.min(7.5,cap));T(X0+7,mid(y,rh,np),nm,{pt:np});
+    C.forEach((c,i)=>{const v=V(a,c);if(v){const pt=fit(v,c.w-1,Math.min(7.5,cap),0,3.5);T(ci(i)+c.w/2,mid(y,rh,pt),v,{pt,a:'c',u:bad(v)?X:0})}
+});
+    const o=obsOf(a,p),op=fit(o,xE-xo-3,Math.min(7,cap));if(o)T(xo+1.5,mid(y,rh,op),o,{pt:op,u:isNA(o)?X:0});}
+  /* totales */
+  const sub=j=>!dic&&(j===1||j===2),xa=X0+24;
+  if(!dic){T(X0+1.5,yT+th*2+1.2,'Aprobados',{pt:7})}
+  tots.forEach(([lab,k],j)=>{const y=yT+j*th;T(sub(j)?xa+1.5:dic&&j?X0+18:X0+1.5,mid(y,th,7),lab,{pt:7});
+    C.forEach((c,i)=>{const t=totals[i];if(!t.n||!k)return;const v=String(t[k]);T(ci(i)+c.w/2,mid(y,th,6.5),v,{pt:6.5,a:'c'})});
+    if(sN&&otot[j])T((xo+xE)/2,mid(y,th,6.5),otot[j],{pt:6.5,a:'c',b:1})});
+  /* grilla */
+  L(X0,y0,xE,y0);L(ci(0),y0+h1,xo,y0+h1);L(X0,yR,xE,yR);
+  for(let r=1;r<=n;r++)L(X0,yR+r*rh,xE,yR+r*rh);for(let j=1;j<=tots.length;j++)L(!dic&&j===2?xa:X0,yT+j*th,xE,yT+j*th);if(!dic)L(xa,yT+th,xa,yT+3*th);
+  L(X0,y0,X0,yE);L(xs[1],yR,xs[1],yT);for(let i=2;i<xs.length-1;i++)L(xs[i],i===2||i===xs.length-2?y0:y0+h1,xs[i],yE);L(xE,y0,xE,yE);
+  /* anulación con UNA línea: bloques de filas, columnas y celdas vacías */
+  if(st.opt.cross&&s<n)L(xs[1],yR+s*rh,xE,yT,X,.4);
+  /* firmas */
+  const fl=F.firmas.split('|').map(x=>x.trim()).filter(Boolean),fx=fl.length===3?[116,176,235]:fl.map((_,i)=>X0+W*(i+.5)/fl.length);
+  fl.forEach((l,i)=>T(fx[i],203,l,{pt:fit(l,W/fl.length-4,7.5,1),b:1,a:'c'}));
+  return P}
+
+function toSVG(P){
+  const a={l:'start',c:'middle',r:'end'};
+  return `<svg viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif"><rect width="297" height="210" fill="#fff"/>`+P.map(e=>
+    e.t==='r'?`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="${e.c}"/>`:
+    e.t==='l'?`<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${e.c}" stroke-width="${e.w}"/>`:
+    `<text x="${e.x}" y="${e.y}" font-size="${(e.pt*MM).toFixed(3)}" fill="${e.c}" text-anchor="${a[e.a]}"${e.b?' font-weight="bold"':''}${e.f==='t'?` font-family='${FAM.t}'`:''}${e.r?` transform="rotate(${-e.r} ${e.x} ${e.y})"`:''}>${esc(e.s)}</text>`).join('')+'</svg>'}
+
+function toPDF(P){
+  const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const al={l:'left',c:'center',r:'right'};
+  for(const e of P){
+    if(e.t==='r'){doc.setFillColor(e.c);doc.rect(e.x,e.y,e.w,e.h,'F')}
+    else if(e.t==='l'){doc.setDrawColor(e.c);doc.setLineWidth(e.w);doc.line(e.x1,e.y1,e.x2,e.y2)}
+    else{doc.setFont(e.f==='t'?'times':'helvetica',e.b?'bold':'normal');doc.setFontSize(e.pt);doc.setTextColor(e.c);
+      e.r?doc.text(e.s,e.x,e.y,{angle:e.r}):doc.text(e.s,e.x,e.y,{align:al[e.a]})}}
+  return doc}
+
+/* ---------- editor ---------- */
+const ed=document.getElementById('ed'),sheet=document.getElementById('sheet');
+const preview=()=>{const p=tab==='cfg'?'dic':tab;sheet.innerHTML=toSVG(layout(p));document.getElementById('ptitle').textContent='Vista previa · '+perName(p);document.getElementById('h1').textContent='Cuadro de Calificación Anual '+yr();
+  document.getElementById('dl').textContent='Descargar PDF · '+(p==='dic'?'Diciembre':'Febrero')};
+const chipHTML=(p,a,c)=>{const v=a.v[c.k]||'';return `<label class="chip ${v==='EPAC'?'EPAC':v?'A':''} ${(a.pend||[]).includes(c.k)?'pend':''}"><small>${esc(c.sh)}</small><select data-k="${c.k}" aria-label="${esc(c.sh)}">${NOTAS.map(n=>`<option value="${n}"${n===v?' selected':''}>${n||'—'}</option>`).join('')}</select></label>`};
+function editor(){
+  if(tab==='cfg')return cfgView();
+  const p=tab,list=st[p],dic=p==='dic',C=cols().filter(c=>!c.rot||c.on);
+  ed.innerHTML=`<div class="tool">
+    <button class="btn" data-act="add">+ Alumno/a</button>
+    <button class="btn" data-act="paste">Pegar lista</button>
+    ${dic?'':'<button class="btn" data-act="import">Traer de diciembre los EPAC</button>'}
+  </div>
+  <div class="paste" hidden><textarea placeholder="Un apellido y nombre por línea"></textarea><div class="tool" style="margin-top:8px"><button class="btn pri" data-act="pasteOk">Agregar a la lista</button><button class="btn" data-act="paste">Cancelar</button></div></div>
+  ${st.ntall?'':'<p class="hint">¿El grado tiene talleres? Indicá cuántos en la pestaña <b>Escuela</b>.</p>'}<p class="hint">${dic?'Diciembre: la nómina completa del grado.':'Febrero: solo quienes asisten a la AIA. Borde rojo punteado = EPAC de diciembre.'} Elegí la nota (6 a 10) o EPAC en cada área. Las filas de alumnos que sobran se anulan con una sola línea roja.</p>
+  ${list.length?list.map((a,i)=>`<div class="card" data-i="${i}">
+    <div class="top"><span class="num">${i+1}</span><input value="${esc(a.n)}" placeholder="Apellido y nombre" aria-label="Apellido y nombre ${i+1}">
+      <button class="ico" data-act="up" aria-label="Subir">↑</button><button class="ico" data-act="del" aria-label="Quitar">✕</button></div>
+    <div class="chips">${C.map(c=>chipHTML(p,a,c)).join('')}</div>
+    <label class="obs">Observ.<select>${[['auto','Automática ('+(obsOf({...a,obs:'auto'},p)||'vacía')+')'],...[...new Set([...obsList(),...(a.obs&&a.obs!=='auto'?[a.obs]:[])])].map(o=>[o,o]),['','Dejar vacía']].map(([v,l])=>`<option value="${esc(v)}"${a.obs===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+  </div>`).join(''):`<div class="empty">${dic?'Todavía no hay alumnos/as. Usá “Pegar lista” para cargar el grado entero de una vez.':'Sin alumnos/as en febrero. Si nadie fue a AIA, solo enviás la hoja de diciembre.'}</div>`}
+  <p class="hint">${list.length} alumno/a(s). Se guarda solo en este dispositivo.</p>`}
+function cfgView(){
+  const I=st.inst,f=(k,l)=>`<label>${l}<input data-f="${k}" value="${esc(I[k])}"></label>`;
+  ed.innerHTML=`<h2 style="margin-top:0">Escuela y docente</h2><div class="form">${f('esc','Escuela N°')}${f('cue','CUE')}${f('grado','Grado')}${f('ciclo','Ciclo')}${f('doc','Docente')}</div>
+  <h2>Talleres</h2><p class="hint">Elegí cuántos talleres tiene el grado y, si querés, escribiles el nombre. Si no lo editás, queda “Taller”.</p>
+  <div class="form"><label>Talleres del grado<select data-n="1">${Array.from({length:11},(_,i)=>`<option value="${i}"${i===st.ntall?' selected':''}>${i}</option>`).join('')}</select></label>
+  ${st.talleres.slice(0,st.ntall).map((t,i)=>`<label>Taller ${i+1}<input data-t="${i}" value="${esc(t)}" placeholder="Taller"></label>`).join('')}</div>
+  <h2>Año y textos del formulario</h2><p class="hint">Si el CGE cambia el año o algún texto, se corrige acá. Diciembre usa el año lectivo y Febrero el siguiente.</p>
+  <div class="form"><label>Año lectivo<input data-g="anio" inputmode="numeric" value="${esc(st.form.anio)}" placeholder="${yr()}"></label>
+  <label>Filas en diciembre<input data-g="fdic" inputmode="numeric" value="${esc(st.form.fdic)}"></label><label>Filas en febrero<input data-g="ffeb" inputmode="numeric" value="${esc(st.form.ffeb)}"></label>
+  <label>Mes 1.ª instancia<input data-g="mdic" value="${esc(st.form.mdic)}"></label><label>Mes 2.ª instancia<input data-g="mfeb" value="${esc(st.form.mfeb)}"></label></div>
+  <div class="form" style="grid-template-columns:minmax(0,1fr);margin-top:10px"><label>Título<input data-g="tit1" value="${esc(st.form.tit1)}"></label><label>Subtítulo (resolución)<input data-g="tit2" value="${esc(st.form.tit2)}"></label>
+  <label>Texto del período<input data-g="per" value="${esc(st.form.per)}"></label><label>Firmas (separadas por |)<input data-g="firmas" value="${esc(st.form.firmas)}"></label></div>
+  <h2>Observaciones</h2><p class="hint">Leyendas que se pueden elegir para cada alumno/a, una por renglón. La supervisión define cuáles van en el cuadro.</p>
+  <div class="form" style="grid-template-columns:minmax(0,1fr)"><label>Leyendas<textarea data-g="obs" rows="6" style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink);font-size:16px">${esc(st.form.obs)}</textarea></label></div>
+  <div class="form" style="margin-top:10px"><label>Automática si aprueba todo<input data-g="oOk" value="${esc(st.form.oOk)}"></label><label>Automática si tiene EPAC (va subrayada en rojo)<input data-g="oBad" value="${esc(st.form.oBad)}"></label></div>
+  <p><button class="btn" data-act="deftxt">Restaurar textos originales</button></p>
+  <h2>Encabezado</h2><div class="form">${f('dde','Departamental')}${f('sup1','Supervisión')}${f('sup2','Zona')}</div>
+  <h2>Línea en filas vacías</h2><div class="form"><label>Diagonal sobre filas sin alumnos<select data-o="cross"><option value="1"${st.opt.cross?' selected':''}>Sí, trazarla</option><option value="0"${st.opt.cross?'':' selected'}>No</option></select></label>
+  <label>Color<select data-o="color"><option value="#d00000"${st.opt.color==='#d00000'?' selected':''}>Rojo</option><option value="#000000"${st.opt.color==='#000000'?' selected':''}>Negro</option></select></label></div>
+  <h2>Empezar de nuevo</h2><button class="btn" data-act="reset">Borrar todo</button> <span class="hint" id="rs"></span>`}
+
+let tmr;ed.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.g)st.form[t.dataset.g]=t.value;
+  else if(t.dataset.f!==undefined)st.inst[t.dataset.f]=t.value;
+  else if(t.dataset.t!==undefined)st.talleres[t.dataset.t]=t.value;
+  else{const c=t.closest('.card');if(c&&t.tagName==='INPUT')st[tab][c.dataset.i].n=t.value}
+  clearTimeout(tmr);tmr=setTimeout(()=>{save();preview()},250)});
+ed.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.n){st.ntall=+t.value;save();cfgView();preview();return}
+  if(t.dataset.o){st.opt[t.dataset.o]=t.dataset.o==='cross'?t.value==='1':t.value}
+  else if(t.dataset.k){const c=t.closest('.card'),a=st[tab][c.dataset.i];if(t.value)a.v[t.dataset.k]=t.value;else delete a.v[t.dataset.k];
+    t.parentElement.className=`chip ${t.value==='EPAC'?'EPAC':t.value?'A':''} ${(a.pend||[]).includes(t.dataset.k)?'pend':''}`;
+    const o=c.querySelector('.obs option');o.textContent='Automática ('+(obsOf({...a,obs:'auto'},tab)||'vacía')+')'}
+  else if(t.tagName==='SELECT'){const c=t.closest('.card');if(c)st[tab][c.dataset.i].obs=t.value}
+  save();preview()});
+let resetArm=false;
+ed.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=tab,list=st[p],card=b.closest('.card'),i=card?+card.dataset.i:-1;
+  const act=b.dataset.act;
+  if(act==='add'){list.push({n:'',v:{},obs:'auto'});save();editor();preview();const ins=ed.querySelectorAll('.card input');ins[ins.length-1]?.focus();return}
+  if(act==='paste'){const pz=ed.querySelector('.paste');pz.hidden=!pz.hidden;if(!pz.hidden)pz.querySelector('textarea').focus();return}
+  if(act==='pasteOk'){ed.querySelector('textarea').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(n=>list.push({n,v:{},obs:'auto'}))}
+  if(act==='import'){const key=x=>clean(x).trim().toLowerCase();let k=0,u=0;
+    st.dic.forEach(a=>{const pend=Object.keys(a.v).filter(x=>a.v[x]==='EPAC'),old=list.find(f=>key(f.n)===key(a.n));
+      if(old){if(String(old.pend||[])!==String(pend)){old.pend=pend;u++}}else if(pend.length){list.push({n:a.n,v:{},obs:'auto',pend});k++}});
+    msg(k||u?`Nuevos: ${k}. Pendientes actualizados: ${u}.`:'Febrero ya está al día con los EPAC de diciembre.')}
+  if(act==='deftxt'){st.form=Object.assign(FORM(),{anio:st.form.anio});save();cfgView();preview();return}
+  if(act==='up'&&i>0)[list[i-1],list[i]]=[list[i],list[i-1]];
+  if(act==='del'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Quitar?';b.style.width='auto';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='✕';b.style.width=''}},4000);return}list.splice(i,1)}
+  if(act==='reset'){if(!resetArm){resetArm=true;document.getElementById('rs').textContent='Tocá otra vez para confirmar.';setTimeout(()=>{resetArm=false;const r=document.getElementById('rs');if(r)r.textContent=''},4000);return}st=blank();st.ntall=0;resetArm=false}
+  save();editor();preview()});
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));editor();preview();msg('')});
+
+/* ---------- PDF ---------- */
+const msgEl=document.getElementById('msg');function msg(t,h){h?msgEl.innerHTML=t:msgEl.textContent=t}
+const JSPDF_URL='./jspdf.umd.min.js';
+let libP=null;const lib=()=>libP||(libP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=JSPDF_URL;s.onload=ok;s.onerror=()=>{libP=null;ko()};document.head.appendChild(s)}));
+let dls=null;try{window.claude?.use('downloads').then(d=>dls=d).catch(()=>{})}catch(e){}
+document.getElementById('dl').addEventListener('click',async()=>{
+  const p=tab==='cfg'?'dic':tab;
+  if(p==='feb'&&!st.feb.length){msg('Febrero está vacío: si no hubo alumnos/as en AIA, solo se envía diciembre.');return}
+  msg('Generando PDF…');
+  try{await lib()}catch(e){msg('No se pudo cargar el generador de PDF. Revisá la conexión.');return}
+  const doc=toPDF(layout(p)),name=`Cuadro_${perName(p).replace(/\s+/g,'_')}_${(st.inst.grado||'grado').replace(/[^\wáéíóúñ]+/gi,'_')}.pdf`;
+  const blob=doc.output('blob');
+  if(dls){try{await dls.save({filename:name,data:blob});msg('PDF listo: '+name);return}catch(e){}}
+  const u=URL.createObjectURL(blob),file=new File([blob],name,{type:'application/pdf'});
+  if(!window.claude){try{doc.save(name)}catch(e){}}
+  let h=`<a href="${u}" target="_blank" rel="noopener">Abrir el PDF</a>`;
+  try{if(navigator.canShare&&navigator.canShare({files:[file]}))h+=' · <button class="lnk" id="shr">Compartir</button>'}catch(e){}
+  msg(h,1);const sb=document.getElementById('shr');if(sb)sb.onclick=()=>navigator.share({files:[file],title:name}).catch(()=>{})});
+if(/WhatsApp|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent))document.getElementById('wv').hidden=false;
+lib().then(()=>{J=new window.jspdf.jsPDF({unit:'mm'});preview()}).catch(()=>{});
+
+editor();preview();
+}
+</script>
+</body>
+</html>
