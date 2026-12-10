@@ -28,6 +28,7 @@ button{cursor:pointer}
 header{background:var(--band);padding:14px max(4vw,14px) 0}
 header h1{margin:0;font-size:22px;line-height:1.15;font-weight:800}
 header p{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.volver{display:inline-flex;align-items:center;min-height:44px;margin-top:-10px;color:var(--blue);font-weight:600;font-size:14px;text-decoration:none}.volver:hover{text-decoration:underline}
 .tabs{display:flex;gap:4px;overflow-x:auto}
 .tabs button{flex:none;border:0;background:transparent;padding:10px 14px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--bg)}
@@ -70,6 +71,7 @@ h2{font-size:17px;margin:18px 0 8px}
 </style>
 <div class="warn" id="wv" hidden>Abriste esto desde WhatsApp u otra app: ahí el PDF puede no descargarse. Tocá el menú (⋮ o compartir) y elegí <b>Abrir en Chrome</b> o <b>Abrir en Safari</b>.</div>
 <header>
+  <a class="volver" href="https://wox9000.github.io/herramientas-docentes/">← Herramientas docentes</a>
   <h1 id="h1">Cuadro de Calificación Anual</h1>
   <p>Cargá en el celular o la PC, descargá el PDF A4 listo para firmar. Las filas sobrantes se anulan solas con una línea roja.</p>
   <nav class="tabs" role="tablist">
